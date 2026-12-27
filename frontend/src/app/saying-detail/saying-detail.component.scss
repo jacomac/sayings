@@ -1,0 +1,30 @@
+article {
+  margin: 2rem 0;
+}
+.explanation h2 {
+  font-size: 1.2rem;
+}
+.explanation p {
+  margin-bottom: 1.5rem;
+}
+.meaning {
+  white-space: pre-wrap;
+}
+.related {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.connect {
+  margin-top: 2rem;
+  max-width: 650px;
+}
+.connect label {
+  max-width: 240px;
+  margin-bottom: 1rem;
+}
+@media (max-width: 650px) {
+  .related {
+    grid-template-columns: 1fr;
+  }
+}

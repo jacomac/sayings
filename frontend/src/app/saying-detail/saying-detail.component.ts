@@ -1,0 +1,111 @@
+import { Component, DestroyRef, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { ActivatedRoute, RouterLink } from '@angular/router';
+import { catchError, of, startWith, Subject, switchMap, tap } from 'rxjs';
+import { SayingDetails } from '../models';
+import { errorMessage, SayingsApi } from '../sayings-api.service';
+import { SayingCard } from '../saying-card/saying-card.component';
+
+@Component({
+  selector: 'sayings-detail',
+  imports: [RouterLink, ReactiveFormsModule, SayingCard],
+  templateUrl: './saying-detail.component.html',
+  styleUrl: './saying-detail.component.scss',
+})
+export class SayingDetail {
+  private readonly api = inject(SayingsApi);
+  private readonly route = inject(ActivatedRoute);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly reload = new Subject<void>();
+  readonly details = signal<SayingDetails | null>(null);
+  readonly loading = signal(true);
+  readonly saving = signal(false);
+  readonly error = signal('');
+  readonly relationError = signal('');
+  readonly success = signal('');
+  readonly relatedId = new FormControl<number | null>(null, [
+    Validators.required,
+    Validators.min(1),
+  ]);
+  readonly relationForm = new FormGroup({ relatedId: this.relatedId });
+
+  constructor() {
+    this.route.paramMap
+      .pipe(
+        switchMap((params) => {
+          this.details.set(null);
+          this.relationError.set('');
+          this.success.set('');
+          this.relatedId.reset();
+          const id = Number(params.get('id'));
+          if (!Number.isSafeInteger(id) || id < 1) {
+            this.error.set('Invalid saying ID.');
+            this.loading.set(false);
+            return of(null);
+          }
+          return this.reload.pipe(
+            // Fetch once on navigation and again after connecting a saying.
+            startWith(undefined),
+            tap(() => {
+              this.loading.set(true);
+              this.error.set('');
+            }),
+            switchMap(() =>
+              this.api.details(id).pipe(
+                catchError((error: unknown) => {
+                  this.error.set(errorMessage(error));
+                  return of(null);
+                }),
+              ),
+            ),
+          );
+        }),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe((details) => {
+        this.details.set(details);
+        this.loading.set(false);
+      });
+  }
+
+  connect() {
+    if (this.saving()) {
+      return;
+    }
+    const details = this.details();
+    const relatedId = this.relatedId.value;
+    this.relatedId.markAsTouched();
+    this.relationError.set('');
+    this.success.set('');
+    if (
+      !details ||
+      this.relatedId.invalid ||
+      relatedId === null ||
+      !Number.isSafeInteger(relatedId)
+    ) {
+      this.relationError.set('Enter a positive, whole-number saying ID.');
+      return;
+    }
+    if (relatedId === details.saying.id) {
+      this.relationError.set('A saying cannot be related to itself.');
+      return;
+    }
+    this.saving.set(true);
+    this.api
+      .connect(details.saying.id, relatedId)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => {
+          this.saving.set(false);
+          this.success.set('The sayings are now connected in both directions.');
+          this.relatedId.reset();
+          this.reload.next();
+        },
+        error: (error: unknown) => {
+          this.saving.set(false);
+          this.relationError.set(errorMessage(error));
+        },
+      });
+  }
+}

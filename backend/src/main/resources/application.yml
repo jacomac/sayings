@@ -1,0 +1,14 @@
+spring:
+  application:
+    name: sayings-api
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5433/sayings}
+    username: ${DB_USERNAME:sayings}
+    password: ${DB_PASSWORD}
+  jackson:
+    deserialization:
+      fail-on-unknown-properties: true
+server:
+  error:
+    include-message: never
+    include-stacktrace: never

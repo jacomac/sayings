@@ -1,0 +1,62 @@
+<a routerLink="/sayings">&larr; Explore the collection</a>
+@if (loading()) {
+  <p role="status">Loading saying...</p>
+}
+@if (error()) {
+  <p class="error" role="alert">{{ error() }}</p>
+}
+@if (details(); as data) {
+  <article>
+    <p class="eyebrow">{{ data.saying.language.name }} &middot; Saying ID {{ data.saying.id }}</p>
+    <h1>{{ data.saying.originalText }}</h1>
+    <div class="panel explanation">
+      <h2>Literal English translation</h2>
+      <p>{{ data.saying.translatedText }}</p>
+      <h2>Meaning in English</h2>
+      <p class="meaning">
+        {{ data.saying.meaning || 'No explanation was supplied for this legacy entry.' }}
+      </p>
+    </div>
+  </article>
+  <section>
+    <h2>Related in meaning</h2>
+    <p class="muted">Connections are about shared meaning, not just matching words.</p>
+    <div class="related">
+      @for (saying of data.relatedSayings; track saying.id) {
+        <sayings-card [saying]="saying" />
+      }
+    </div>
+    @if (!data.relatedSayings.length) {
+      <p>No related sayings yet. Help make a connection.</p>
+    }
+    <div class="actions">
+      <a class="button" routerLink="/contribute" [queryParams]="{ relatedSayingId: data.saying.id }"
+        >Add a new related saying</a
+      >
+    </div>
+    <form class="panel connect" [formGroup]="relationForm" (ngSubmit)="connect()">
+      <h3>Connect an existing saying</h3>
+      <p class="help" id="relation-help">
+        Find the saying’s ID on its card or detail page.
+        <a routerLink="/sayings" target="_blank" rel="noopener">Browse in a new tab</a>.
+      </p>
+      <label
+        >Related saying ID<input
+          type="number"
+          min="1"
+          step="1"
+          [formControl]="relatedId"
+          aria-describedby="relation-help"
+      /></label>
+      <button type="submit" [disabled]="saving()">
+        {{ saving() ? 'Connecting...' : 'Connect sayings' }}
+      </button>
+      @if (relationError()) {
+        <p class="error" role="alert">{{ relationError() }}</p>
+      }
+      @if (success()) {
+        <p class="success" role="status">{{ success() }}</p>
+      }
+    </form>
+  </section>
+}

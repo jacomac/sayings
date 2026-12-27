@@ -1,0 +1,21 @@
+.contribution {
+  max-width: 760px;
+  margin-top: 2rem;
+}
+label {
+  margin-top: 1.3rem;
+}
+label:first-child {
+  margin-top: 0;
+}
+.help {
+  margin-top: 0.4rem;
+}
+.field-error {
+  color: #861c1c;
+  font-size: 0.9rem;
+  margin-top: 0.3rem;
+}
+[aria-invalid='true'] {
+  border-color: #b12a2a;
+}

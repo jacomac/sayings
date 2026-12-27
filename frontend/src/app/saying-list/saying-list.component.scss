@@ -1,0 +1,38 @@
+.intro {
+  max-width: 720px;
+  margin-bottom: 2rem;
+}
+.intro h1 {
+  margin: 0.8rem 0;
+}
+.search {
+  display: grid;
+  grid-template-columns: 2fr 1fr auto;
+  gap: 1rem;
+  align-items: end;
+}
+.section-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  margin-top: 2rem;
+}
+.cards {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.contribute {
+  margin-top: 3rem;
+  background: #e9eee5;
+}
+@media (max-width: 650px) {
+  .search,
+  .cards {
+    grid-template-columns: 1fr;
+  }
+  .section-heading {
+    flex-wrap: wrap;
+  }
+}

@@ -1,0 +1,110 @@
+<p class="eyebrow">Contribute to the collection</p>
+<h1>Share a little wisdom</h1>
+<p class="muted">
+  Keep the original words, add a literal English translation, and explain what the saying means.
+  Fields marked * are required.
+</p>
+@if (loading()) {
+  <p role="status">Loading languages...</p>
+}
+<form class="panel contribution" [formGroup]="form" (ngSubmit)="submit()">
+  <label
+    >Language *<select formControlName="languageId" [attr.aria-invalid]="invalid('languageId')">
+      <option [ngValue]="null">Choose a language</option>
+      @for (language of languages(); track language.id) {
+        <option [ngValue]="language.id">{{ language.name }}</option>
+      }
+    </select></label
+  >
+  @if (invalid('languageId')) {
+    <p class="field-error">Choose a language.</p>
+  }
+  <label
+    >Original saying *<textarea
+      formControlName="originalText"
+      rows="3"
+      [maxlength]="isEnglish() ? 255 : 499"
+      [attr.aria-invalid]="invalid('originalText')"
+      aria-describedby="original-help"
+    ></textarea>
+  </label>
+  <p class="help" id="original-help">
+    11–{{ isEnglish() ? 255 : 499 }} characters, in the original language.
+  </p>
+  @if (invalid('originalText')) {
+    <p class="field-error">Please check the original text length.</p>
+  }
+  @if (!isEnglish()) {
+    <label
+      >Literal English translation *<textarea
+        formControlName="translatedText"
+        rows="3"
+        maxlength="255"
+        [attr.aria-invalid]="invalid('translatedText')"
+        aria-describedby="translation-help"
+      ></textarea>
+    </label>
+    <p class="help" id="translation-help">
+      11–255 characters. Translate the words, rather than substituting a similar English proverb.
+    </p>
+    @if (invalid('translatedText')) {
+      <p class="field-error">Please provide a translation of 11–255 characters.</p>
+    }
+  } @else {
+    <p class="help">For English sayings, the original text is also used as the translation.</p>
+  }
+  <label
+    >Meaning in English *<textarea
+      formControlName="meaning"
+      rows="5"
+      maxlength="64999"
+      [attr.aria-invalid]="invalid('meaning')"
+      aria-describedby="meaning-help"
+    ></textarea>
+  </label>
+  <p class="help" id="meaning-help">
+    At least 21 characters. Explain when someone would use this saying.
+  </p>
+  @if (invalid('meaning')) {
+    <p class="field-error">Please give a fuller explanation.</p>
+  }
+  <label
+    >Your email (optional)<input
+      formControlName="email"
+      type="email"
+      maxlength="244"
+      [attr.aria-invalid]="invalid('email')"
+      aria-describedby="email-help"
+  /></label>
+  <p class="help" id="email-help">
+    Stored privately. Never displayed in the collection or returned by the API.
+  </p>
+  @if (invalid('email')) {
+    <p class="field-error">Enter a valid email address or leave this empty.</p>
+  }
+  <label
+    >Related saying ID (optional)<input
+      formControlName="relatedSayingId"
+      type="number"
+      min="1"
+      step="1"
+      [attr.aria-invalid]="invalid('relatedSayingId')"
+      aria-describedby="related-help"
+  /></label>
+  <p class="help" id="related-help">
+    Connect a saying with a similar meaning. IDs appear on saying cards and detail pages.
+    <a routerLink="/sayings" target="_blank" rel="noopener">Find a saying in a new tab</a>.
+  </p>
+  @if (invalid('relatedSayingId')) {
+    <p class="field-error">Enter a positive saying ID.</p>
+  }
+  @if (error()) {
+    <p class="error" role="alert">{{ error() }}</p>
+  }
+  <div class="actions">
+    <button type="submit" [disabled]="saving() || loading() || !languages().length">
+      {{ saving() ? 'Saving...' : 'Add this saying' }}
+    </button>
+    <a routerLink="/sayings">Cancel</a>
+  </div>
+</form>

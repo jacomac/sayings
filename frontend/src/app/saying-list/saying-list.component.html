@@ -1,0 +1,73 @@
+<section class="intro">
+  <p class="eyebrow">A living dictionary of shared wisdom</p>
+  <h1>{{ isHome ? 'Different words. Familiar meanings.' : 'Explore the collection' }}</h1>
+  <p class="muted">
+    Discover proverbs in their original language and the sayings that share their meaning across
+    Europe.
+  </p>
+</section>
+<form class="panel search" [formGroup]="searchForm" (ngSubmit)="search()">
+  <label
+    >Keyword<input
+      formControlName="query"
+      type="search"
+      maxlength="499"
+      placeholder="Original saying or English translation"
+  /></label>
+  <label
+    >Language<select formControlName="languageId">
+      <option [ngValue]="null">Any language</option>
+      @for (language of languages(); track language.id) {
+        <option [ngValue]="language.id">
+          {{ language.name }} ({{ language.numberOfEntries }})
+        </option>
+      }
+    </select></label
+  >
+  <button type="submit">Search</button>
+</form>
+<div class="section-heading">
+  <h2>{{ isHome ? 'Latest contributions' : 'Search results' }}</h2>
+  @if (isHome) {
+    <a routerLink="/sayings">Browse all sayings &rarr;</a>
+  }
+</div>
+@if (loading()) {
+  <p role="status">Loading sayings...</p>
+}
+@if (error()) {
+  <p class="error" role="alert">{{ error() }}</p>
+}
+@if (result(); as data) {
+  <p class="muted" role="status">
+    {{ data.totalElements }} {{ isHome ? 'sayings in the collection' : 'matching sayings' }}
+  </p>
+  <div class="cards">
+    @for (saying of data.items; track saying.id) {
+      <sayings-card [saying]="saying" />
+    }
+  </div>
+  @if (!data.items.length) {
+    <p>No sayings found. Try another keyword or language.</p>
+  }
+  @if (!isHome && data.totalPages > 1) {
+    <nav class="actions" aria-label="Search pagination">
+      <button class="secondary" [disabled]="data.page === 0" (click)="goToPage(data.page - 1)">
+        Previous
+      </button>
+      <span>Page {{ data.page + 1 }} of {{ data.totalPages }}</span>
+      <button
+        class="secondary"
+        [disabled]="data.page + 1 >= data.totalPages"
+        (click)="goToPage(data.page + 1)"
+      >
+        Next
+      </button>
+    </nav>
+  }
+}
+<aside class="contribute panel">
+  <h2>Keep the wisdom growing</h2>
+  <p>Know a proverb we haven’t collected yet? Share its words, translation, and meaning.</p>
+  <a routerLink="/contribute" class="button">Contribute a saying</a>
+</aside>
