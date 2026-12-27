@@ -8,11 +8,12 @@ not needed to build or run this version.
 
 ## Run with Docker
 
-Install Docker Desktop with Linux containers enabled.
+Install Docker Engine with the Compose plugin (or Docker Desktop with Linux containers).
+All command examples below use Bash.
 
-```powershell
-Set-Location C:\konrad\projects\sayings
-if (-not (Test-Path .env)) { Copy-Item .env.example .env }
+```bash
+cd /path/to/sayings
+[ -f .env ] || cp .env.example .env
 # Before the first database start, choose a local password in .env.
 docker compose up --build -d
 ```
@@ -26,7 +27,7 @@ For an already-initialized volume, keep the existing database password.
 Changing `POSTGRES_PASSWORD` in `.env` alone does not change the PostgreSQL
 role's password; update the role as well if rotating credentials.
 
-```powershell
+```bash
 docker compose logs backend
 docker compose stop
 docker compose start
@@ -44,22 +45,22 @@ It records completed migrations, so restarting does not reinsert the seed data.
 Requirements: Java 21, Maven, Node.js 24, and Docker.
 First create `.env` as above and start only PostgreSQL:
 
-```powershell
+```bash
 docker compose up -d postgres
 ```
 
 In one terminal:
 
-```powershell
-$env:DB_PASSWORD = 'your-password-from-.env'
-Set-Location backend
+```bash
+export DB_PASSWORD='your-password-from-.env'
+cd backend
 mvn spring-boot:run
 ```
 
 In a second terminal:
 
-```powershell
-Set-Location frontend
+```bash
+cd frontend
 npm ci
 npm start
 ```
@@ -72,8 +73,8 @@ If a corporate network requires a Maven proxy, configure Maven's user settings.
 The backend Dockerfile also accepts an optional BuildKit secret named
 `maven_settings`, mounted only during dependency resolution and compilation:
 
-```powershell
-docker build --secret "id=maven_settings,src=$HOME\.m2\settings.xml" -t sayings-backend .\backend
+```bash
+docker build --secret "id=maven_settings,src=$HOME/.m2/settings.xml" -t sayings-backend ./backend
 docker compose up -d --no-build
 ```
 
@@ -83,7 +84,7 @@ Proxy settings and credentials should never be committed or baked into images.
 
 ## Data migration
 
-The original `db_dump.sql` (in `..\sayings-legacy\erstelldaten`) contains 13
+The original `db_dump.sql` (in `../sayings-legacy/erstelldaten`) contains 13
 languages and nine sayings. Its full seed data is converted into
 `backend/src/main/resources/db/migration/V2__legacy_seed.sql` in this repository.
 Neither the legacy folder, a MySQL server, nor a runtime import is needed.
@@ -125,25 +126,66 @@ already-applied Flyway migration. Keep a backup of that export.
 - Connect two existing sayings from a detail page. Connections appear on both
   pages and repeated connections are idempotent.
 - Loading, empty, validation, and server-error states; URL-backed search filters.
+- Angular Material 3 cards, fields, selects, buttons, and pagination, with
+  single-column phone layouts, two-column tablet layouts, and three-column
+  desktop layouts. Controls have at least 48-pixel touch targets, visible keyboard
+  focus, and reduced-motion support. Fonts and icons do not require external services.
+- Self-hosted image CAPTCHA on contributions and connections between existing sayings.
 - All Angular components use the `sayings` selector prefix and separate
   TypeScript, HTML, and SCSS files in the same component folder.
 
-This is a local/community application, not a hardened public submission service.
-The old PHP CAPTCHA, notification email, SOAP endpoint, and obsolete browser
-toolbar integration are not carried forward. Before exposing anonymous writes
-to the Internet, add suitable bot protection, rate limiting, moderation, TLS,
-and a contributor-data retention policy.
+The old notification email, SOAP endpoint, and obsolete browser toolbar integration
+are not carried forward.
+
+## Spam protection and SQL safety
+
+The Java backend generates a six-character PNG CAPTCHA using `SecureRandom`,
+Java2D, and ImageIO; no CAPTCHA vendor, account, API key, or outbound request is
+needed. The image uses rotated characters and light background noise. Users can
+request a new image without losing their saying. Answers are case-insensitive.
+
+- `GET /api/captcha` returns an opaque random ID, `imageBase64`, and `expiresAt`,
+  with `Cache-Control: no-store`. The answer is never returned as text.
+- Server-side state contains only an answer hash and expiration. Challenges
+  expire after five minutes and are consumed atomically on verification,
+  including incorrect answers. Reuse and concurrent replay are rejected.
+- Both anonymous write endpoints require verification. A missing, wrong, expired,
+  or reused challenge cannot save a saying or relation. The UI fetches a new
+  image after a failed submission.
+- The challenge store is bounded to 1000 entries. Production Nginx additionally
+  limits image requests to 20 per minute and writes to 5 per minute per client IP,
+  with a small burst allowance; excess requests return HTTP 429.
+- Challenges are kept in memory: restarting the API invalidates existing images.
+  The default deployment uses one API instance. Multiple replicas would need a
+  shared atomic challenge store or sticky routing.
+
+CAPTCHA is a deterrent, not a guarantee against sophisticated OCR or human-assisted
+bots. This visual challenge currently has no audio alternative. For an Internet
+deployment, also use TLS, moderation, monitoring, and a contributor-data retention
+policy. Configure real client-IP handling and rate limits appropriately if placing
+another trusted proxy in front of Nginx. Keep the API private behind Nginx; its
+native development endpoint does not apply Nginx rate limits.
+
+All user-supplied query text, contribution fields, IDs, language filters, limits,
+and offsets are passed as JDBC bound parameters. SQL fragments are selected only
+from application-owned strings; sorting is allowlisted. Do not interpolate user
+input into SQL when adding endpoints. Integration tests submit SQL injection
+payloads through both searches and contributions and verify that PostgreSQL
+treats them as literal values without altering tables. Foreign keys and unique
+constraints remain enforced in the database. Angular renders saying text as
+escaped interpolation, not HTML.
 
 ## REST API
 
-| Method | Path | Purpose |
-| --- | --- | --- |
-| GET | `/api/languages` | Language IDs, names, and current entry counts |
-| GET | `/api/sayings?q=&languageId=2&page=0&size=10&sort=alphabetical` | Search/browse |
-| GET | `/api/sayings?size=5&sort=latest` | Latest entries |
-| GET | `/api/sayings/{id}` | Saying and related sayings |
-| POST | `/api/sayings` | Create a saying, optionally with a relation |
-| PUT | `/api/sayings/{id}/relations/{relatedId}` | Connect existing sayings |
+| Method | Path                                                            | Purpose                                       |
+| ------ | --------------------------------------------------------------- | --------------------------------------------- |
+| GET    | `/api/languages`                                                | Language IDs, names, and current entry counts |
+| GET    | `/api/captcha`                                                  | New self-hosted verification image            |
+| GET    | `/api/sayings?q=&languageId=2&page=0&size=10&sort=alphabetical` | Search/browse                                 |
+| GET    | `/api/sayings?size=5&sort=latest`                               | Latest entries                                |
+| GET    | `/api/sayings/{id}`                                             | Saying and related sayings                    |
+| POST   | `/api/sayings`                                                  | Create a saying, optionally with a relation   |
+| PUT    | `/api/sayings/{id}/relations/{relatedId}`                       | Connect existing sayings                      |
 
 Search returns `{ items, totalElements, page, size, totalPages }`, with zero-based
 pages, page sizes 1–100, and `alphabetical` or `latest` sorting. Search wildcard
@@ -152,6 +194,9 @@ Each saying includes `id`, `originalText`, `translatedText`, `language`, and
 `meaning`; no contributor email field is exposed.
 
 Example contribution:
+First request `/api/captcha`, decode/view `imageBase64` as a PNG, and use that
+challenge's ID and the characters visible in the image. The example answer below
+is illustrative; it is not a fixed bypass.
 
 ```json
 {
@@ -160,7 +205,11 @@ Example contribution:
   "languageId": 1,
   "meaning": "Even difficult situations can have a positive aspect.",
   "email": null,
-  "relatedSayingId": 1
+  "relatedSayingId": 1,
+  "captcha": {
+    "id": "replace-with-the-issued-challenge-id",
+    "answer": "ABC234"
+  }
 }
 ```
 
@@ -170,18 +219,27 @@ at most 244 characters. Fields are trimmed before validation.
 
 POST returns `201 Created` with a `Location` header and the new detail response.
 PUT returns `204 No Content`. Invalid input returns `400`, missing sayings `404`,
-and duplicate sayings `409`, with Problem Detail JSON.
+and duplicate sayings `409`, with Problem Detail JSON. CAPTCHA failures also return
+`400`; capacity or Nginx rate limits return `429`.
+
+PUT requires a JSON body containing a fresh CAPTCHA solution:
+
+```bash
+curl --fail-with-body -X PUT http://localhost:8080/api/sayings/1/relations/3 \
+  -H 'Content-Type: application/json' \
+  -d '{"id":"replace-with-the-issued-challenge-id","answer":"ABC234"}'
+```
 
 ## Validation
 
-```powershell
-Set-Location backend
+```bash
+cd backend
 mvn test
 # Integration tests start a disposable PostgreSQL container; Docker must be running.
 ```
 
-```powershell
-Set-Location frontend
+```bash
+cd frontend
 npm ci
 npm test
 npm run typecheck

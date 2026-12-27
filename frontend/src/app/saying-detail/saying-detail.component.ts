@@ -1,15 +1,31 @@
-import { Component, DestroyRef, inject, signal } from '@angular/core';
+import { Component, DestroyRef, inject, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { catchError, of, startWith, Subject, switchMap, tap } from 'rxjs';
-import { SayingDetails } from '../models';
+import { catchError, of, skip, startWith, Subject, switchMap, takeUntil, tap } from 'rxjs';
+import { CaptchaSolution, SayingDetails } from '../models';
+import { SayingsCaptcha } from '../captcha/captcha.component';
+import { MatButtonModule } from '@angular/material/button';
+import { MatCardModule } from '@angular/material/card';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
+import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { errorMessage, SayingsApi } from '../sayings-api.service';
 import { SayingCard } from '../saying-card/saying-card.component';
 
 @Component({
   selector: 'sayings-detail',
-  imports: [RouterLink, ReactiveFormsModule, SayingCard],
+  imports: [
+    RouterLink,
+    ReactiveFormsModule,
+    SayingCard,
+    SayingsCaptcha,
+    MatButtonModule,
+    MatCardModule,
+    MatFormFieldModule,
+    MatInputModule,
+    MatProgressBarModule,
+  ],
   templateUrl: './saying-detail.component.html',
   styleUrl: './saying-detail.component.scss',
 })
@@ -24,6 +40,8 @@ export class SayingDetail {
   readonly error = signal('');
   readonly relationError = signal('');
   readonly success = signal('');
+  readonly captchaSolution = signal<CaptchaSolution | null>(null);
+  private readonly captchaComponent = viewChild(SayingsCaptcha);
   readonly relatedId = new FormControl<number | null>(null, [
     Validators.required,
     Validators.min(1),
@@ -37,6 +55,8 @@ export class SayingDetail {
           this.details.set(null);
           this.relationError.set('');
           this.success.set('');
+          this.captchaSolution.set(null);
+          this.saving.set(false);
           this.relatedId.reset();
           const id = Number(params.get('id'));
           if (!Number.isSafeInteger(id) || id < 1) {
@@ -91,20 +111,29 @@ export class SayingDetail {
       this.relationError.set('A saying cannot be related to itself.');
       return;
     }
+    const captcha = this.captchaSolution();
+    if (!captcha) {
+      this.relationError.set('Please enter all six characters from the verification image.');
+      return;
+    }
     this.saving.set(true);
     this.api
-      .connect(details.saying.id, relatedId)
-      .pipe(takeUntilDestroyed(this.destroyRef))
+      .connect(details.saying.id, relatedId, captcha)
+      .pipe(takeUntil(this.route.paramMap.pipe(skip(1))), takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: () => {
           this.saving.set(false);
           this.success.set('The sayings are now connected in both directions.');
           this.relatedId.reset();
+          this.captchaSolution.set(null);
+          this.captchaComponent()?.refresh();
           this.reload.next();
         },
         error: (error: unknown) => {
           this.saving.set(false);
           this.relationError.set(errorMessage(error));
+          this.captchaSolution.set(null);
+          this.captchaComponent()?.refresh();
         },
       });
   }

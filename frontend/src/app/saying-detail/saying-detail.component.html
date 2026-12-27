@@ -1,6 +1,6 @@
-<a routerLink="/sayings">&larr; Explore the collection</a>
+<a mat-button routerLink="/sayings">&larr; Explore the collection</a>
 @if (loading()) {
-  <p role="status">Loading saying...</p>
+  <mat-progress-bar mode="indeterminate" aria-label="Loading saying" />
 }
 @if (error()) {
   <p class="error" role="alert">{{ error() }}</p>
@@ -9,14 +9,16 @@
   <article>
     <p class="eyebrow">{{ data.saying.language.name }} &middot; Saying ID {{ data.saying.id }}</p>
     <h1>{{ data.saying.originalText }}</h1>
-    <div class="panel explanation">
-      <h2>Literal English translation</h2>
-      <p>{{ data.saying.translatedText }}</p>
-      <h2>Meaning in English</h2>
-      <p class="meaning">
-        {{ data.saying.meaning || 'No explanation was supplied for this legacy entry.' }}
-      </p>
-    </div>
+    <mat-card appearance="outlined" class="explanation">
+      <mat-card-content>
+        <h2>Literal English translation</h2>
+        <p>{{ data.saying.translatedText }}</p>
+        <h2>Meaning in English</h2>
+        <p class="meaning">
+          {{ data.saying.meaning || 'No explanation was supplied for this legacy entry.' }}
+        </p>
+      </mat-card-content>
+    </mat-card>
   </article>
   <section>
     <h2>Related in meaning</h2>
@@ -30,33 +32,50 @@
       <p>No related sayings yet. Help make a connection.</p>
     }
     <div class="actions">
-      <a class="button" routerLink="/contribute" [queryParams]="{ relatedSayingId: data.saying.id }"
+      <a
+        mat-flat-button
+        routerLink="/contribute"
+        [queryParams]="{ relatedSayingId: data.saying.id }"
         >Add a new related saying</a
       >
     </div>
-    <form class="panel connect" [formGroup]="relationForm" (ngSubmit)="connect()">
-      <h3>Connect an existing saying</h3>
-      <p class="help" id="relation-help">
-        Find the saying’s ID on its card or detail page.
-        <a routerLink="/sayings" target="_blank" rel="noopener">Browse in a new tab</a>.
-      </p>
-      <label
-        >Related saying ID<input
-          type="number"
-          min="1"
-          step="1"
-          [formControl]="relatedId"
-          aria-describedby="relation-help"
-      /></label>
-      <button type="submit" [disabled]="saving()">
-        {{ saving() ? 'Connecting...' : 'Connect sayings' }}
-      </button>
-      @if (relationError()) {
-        <p class="error" role="alert">{{ relationError() }}</p>
-      }
-      @if (success()) {
-        <p class="success" role="status">{{ success() }}</p>
-      }
-    </form>
+    <mat-card appearance="outlined" class="connect">
+      <mat-card-content>
+        <form [formGroup]="relationForm" (ngSubmit)="connect()">
+          <h3>Connect an existing saying</h3>
+          <p class="help">
+            Find the saying’s ID on its card or detail page.
+            <a mat-button routerLink="/sayings" target="_blank" rel="noopener"
+              >Browse in a new tab &rarr;</a
+            >
+          </p>
+          <mat-form-field appearance="outline">
+            <mat-label>Related saying ID</mat-label>
+            <input
+              matInput
+              type="number"
+              min="1"
+              step="1"
+              inputmode="numeric"
+              [formControl]="relatedId"
+              required
+            />
+            <mat-error>Enter a positive, whole-number saying ID.</mat-error>
+          </mat-form-field>
+          <sayings-captcha (solution)="captchaSolution.set($event)" />
+          <div class="actions">
+            <button mat-flat-button type="submit" [disabled]="saving()">
+              {{ saving() ? 'Connecting...' : 'Connect sayings' }}
+            </button>
+          </div>
+          @if (relationError()) {
+            <p class="error" role="alert">{{ relationError() }}</p>
+          }
+          @if (success()) {
+            <p class="success" role="status">{{ success() }}</p>
+          }
+        </form>
+      </mat-card-content>
+    </mat-card>
   </section>
 }

@@ -1,13 +1,30 @@
-import { Component, DestroyRef, inject, signal } from '@angular/core';
+import { Component, DestroyRef, inject, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { Language } from '../models';
+import { CaptchaSolution, Language } from '../models';
+import { SayingsCaptcha } from '../captcha/captcha.component';
+import { MatButtonModule } from '@angular/material/button';
+import { MatCardModule } from '@angular/material/card';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
+import { MatSelectModule } from '@angular/material/select';
+import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { errorMessage, SayingsApi } from '../sayings-api.service';
 
 @Component({
   selector: 'sayings-form',
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [
+    ReactiveFormsModule,
+    RouterLink,
+    SayingsCaptcha,
+    MatButtonModule,
+    MatCardModule,
+    MatFormFieldModule,
+    MatInputModule,
+    MatSelectModule,
+    MatProgressBarModule,
+  ],
   templateUrl: './saying-form.component.html',
   styleUrl: './saying-form.component.scss',
 })
@@ -21,6 +38,8 @@ export class SayingForm {
   readonly saving = signal(false);
   readonly error = signal('');
   readonly isEnglish = signal(false);
+  readonly captchaSolution = signal<CaptchaSolution | null>(null);
+  private readonly captchaComponent = viewChild(SayingsCaptcha);
   readonly form = new FormGroup({
     originalText: new FormControl('', {
       nonNullable: true,
@@ -108,6 +127,11 @@ export class SayingForm {
       this.error.set('Please check the highlighted fields and enter whole-number IDs.');
       return;
     }
+    const captcha = this.captchaSolution();
+    if (!captcha) {
+      this.error.set('Please enter all six characters from the verification image.');
+      return;
+    }
     this.saving.set(true);
     this.api
       .create({
@@ -115,6 +139,7 @@ export class SayingForm {
         languageId: value.languageId,
         translatedText: this.isEnglish() ? null : value.translatedText,
         email: value.email || null,
+        captcha,
       })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
@@ -125,6 +150,8 @@ export class SayingForm {
         error: (error: unknown) => {
           this.saving.set(false);
           this.error.set(errorMessage(error));
+          this.captchaSolution.set(null);
+          this.captchaComponent()?.refresh();
         },
       });
   }

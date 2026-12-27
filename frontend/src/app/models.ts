@@ -35,4 +35,16 @@ export interface CreateSaying {
   meaning: string;
   email: string | null;
   relatedSayingId: number | null;
+  captcha: CaptchaSolution;
+}
+
+export interface CaptchaChallenge {
+  id: string;
+  imageBase64: string;
+  expiresAt: string;
+}
+
+export interface CaptchaSolution {
+  id: string;
+  answer: string;
 }

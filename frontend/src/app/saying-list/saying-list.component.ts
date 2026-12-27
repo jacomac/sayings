@@ -6,10 +6,28 @@ import { catchError, forkJoin, of, switchMap } from 'rxjs';
 import { Language, SayingPage } from '../models';
 import { errorMessage, SayingsApi } from '../sayings-api.service';
 import { SayingCard } from '../saying-card/saying-card.component';
+import { MatButtonModule } from '@angular/material/button';
+import { MatCardModule } from '@angular/material/card';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
+import { MatSelectModule } from '@angular/material/select';
+import { MatPaginatorModule, PageEvent } from '@angular/material/paginator';
+import { MatProgressBarModule } from '@angular/material/progress-bar';
 
 @Component({
   selector: 'sayings-list',
-  imports: [ReactiveFormsModule, RouterLink, SayingCard],
+  imports: [
+    ReactiveFormsModule,
+    RouterLink,
+    SayingCard,
+    MatButtonModule,
+    MatCardModule,
+    MatFormFieldModule,
+    MatInputModule,
+    MatSelectModule,
+    MatPaginatorModule,
+    MatProgressBarModule,
+  ],
   templateUrl: './saying-list.component.html',
   styleUrl: './saying-list.component.scss',
 })
@@ -39,12 +57,16 @@ export class SayingList {
           const rawPage = params.get('page');
           const languageId = rawLanguage === null ? null : Number(rawLanguage);
           const page = rawPage === null ? 0 : Number(rawPage);
+          const size = Number(params.get('size') ?? 10);
           const query = params.get('q') ?? '';
           if (
             (languageId !== null && (!Number.isInteger(languageId) || languageId < 0)) ||
             !Number.isInteger(page) ||
             page < 0 ||
-            page > 1000000
+            page > 1000000 ||
+            !Number.isInteger(size) ||
+            size < 1 ||
+            size > 100
           ) {
             this.error.set('Invalid search parameters. Please start a new search.');
             return of(null);
@@ -56,7 +78,7 @@ export class SayingList {
               query,
               languageId,
               this.isHome ? 0 : page,
-              this.isHome ? 5 : 10,
+              this.isHome ? 5 : size,
               this.isHome ? 'latest' : 'alphabetical',
             ),
           }).pipe(
@@ -84,9 +106,9 @@ export class SayingList {
     });
   }
 
-  goToPage(page: number) {
+  paginate(event: PageEvent) {
     void this.router.navigate(['/sayings'], {
-      queryParams: { page },
+      queryParams: { page: event.pageIndex, size: event.pageSize },
       queryParamsHandling: 'merge',
     });
   }

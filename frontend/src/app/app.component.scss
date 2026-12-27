@@ -1,43 +1,58 @@
 .site-header {
-  max-width: 1100px;
+  border-bottom: 1px solid var(--border);
+  background: #fffdf9;
+}
+mat-toolbar {
+  max-width: 1200px;
   margin: auto;
-  padding: 2rem 1.5rem;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
+  height: auto;
+  min-height: 104px;
+  padding: 1.25rem 2rem;
+  background: transparent;
   gap: 1.5rem;
+  justify-content: space-between;
 }
 .brand {
   color: var(--ink);
-  font-family: Georgia, serif;
-  font-size: 1.7rem;
+  display: flex;
+  gap: 0.8rem;
+  align-items: center;
+  min-height: 48px;
   text-decoration: none;
-  span {
-    display: block;
-    font-family: system-ui, sans-serif;
-    font-size: 0.8rem;
-    color: var(--muted);
-    margin-top: 0.4rem;
-  }
+  font:
+    1.5rem Georgia,
+    serif;
+  white-space: normal;
+}
+.brand svg {
+  width: 36px;
+  flex-shrink: 0;
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.5;
+}
+.brand small {
+  display: block;
+  font:
+    0.75rem/1.6 system-ui,
+    sans-serif;
+  color: var(--muted);
+  margin-top: 0.35rem;
 }
 nav {
   display: flex;
-  gap: 1.3rem;
-  flex-wrap: wrap;
-}
-nav a {
-  text-decoration: none;
-  font-weight: 600;
+  gap: 0.75rem;
+  align-items: center;
 }
 nav .active {
   text-decoration: underline;
-  text-underline-offset: 0.4rem;
+  text-underline-offset: 0.3rem;
 }
 main {
-  max-width: 1000px;
+  max-width: 1200px;
   margin: 0 auto;
-  padding: 1rem 1.5rem 4rem;
-  min-height: 65vh;
+  padding: 2.5rem 2rem 4rem;
+  min-height: 70vh;
 }
 footer {
   padding: 2rem;
@@ -52,14 +67,28 @@ footer {
   left: 1rem;
   background: white;
   padding: 1rem;
-  z-index: 1;
+  z-index: 10;
 }
 .skip-link:focus {
   top: 0;
 }
-@media (max-width: 650px) {
-  .site-header {
-    align-items: flex-start;
+@media (max-width: 599px) {
+  mat-toolbar {
     flex-direction: column;
+    align-items: stretch;
+    padding: 1rem;
+    gap: 1rem;
+  }
+  .brand {
+    font-size: 1.35rem;
+  }
+  nav {
+    width: 100%;
+  }
+  nav a {
+    flex: 1;
+  }
+  main {
+    padding: 1.5rem 1rem 3rem;
   }
 }

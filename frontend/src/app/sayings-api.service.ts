@@ -1,6 +1,13 @@
 import { HttpClient, HttpErrorResponse, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
-import { CreateSaying, Language, SayingDetails, SayingPage } from './models';
+import {
+  CaptchaChallenge,
+  CaptchaSolution,
+  CreateSaying,
+  Language,
+  SayingDetails,
+  SayingPage,
+} from './models';
 
 @Injectable({ providedIn: 'root' })
 export class SayingsApi {
@@ -30,13 +37,20 @@ export class SayingsApi {
     return this.http.post<SayingDetails>('/api/sayings', saying);
   }
 
-  connect(id: number, relatedId: number) {
-    return this.http.put<void>(`/api/sayings/${id}/relations/${relatedId}`, null);
+  captcha() {
+    return this.http.get<CaptchaChallenge>('/api/captcha');
+  }
+
+  connect(id: number, relatedId: number, captcha: CaptchaSolution) {
+    return this.http.put<void>(`/api/sayings/${id}/relations/${relatedId}`, captcha);
   }
 }
 
 export function errorMessage(error: unknown): string {
   if (error instanceof HttpErrorResponse) {
+    if (error.status === 429) {
+      return 'Too many requests. Please wait a minute before trying again.';
+    }
     if (error.status === 0) {
       return 'The service is unavailable. Please try again.';
     }

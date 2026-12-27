@@ -16,6 +16,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.io.UncheckedIOException;
 
 @RestControllerAdvice
 public class ApiExceptionHandler {
@@ -51,5 +52,12 @@ public class ApiExceptionHandler {
     ProblemDetail integrity(DataIntegrityViolationException exception) {
         LOG.warn("Database rejected a saying or relation", exception);
         return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, "The data could not be saved. Please refresh and try again.");
+    }
+
+    @ExceptionHandler(UncheckedIOException.class)
+    ProblemDetail imageFailure(UncheckedIOException exception) {
+        LOG.error("CAPTCHA image generation failed", exception);
+        return ProblemDetail.forStatusAndDetail(HttpStatus.SERVICE_UNAVAILABLE,
+                "Verification is temporarily unavailable. Please try again.");
     }
 }

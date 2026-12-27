@@ -22,6 +22,10 @@ describe('SayingForm', () => {
       { id: 1, name: 'English', numberOfEntries: 1 },
       { id: 2, name: 'German', numberOfEntries: 5 },
     ]);
+    fixture.detectChanges();
+    http
+      .expectOne('/api/captcha')
+      .flush({ id: 'initial-image', imageBase64: '', expiresAt: '2026-12-27T17:00:00Z' });
     return fixture;
   }
 
@@ -49,6 +53,7 @@ describe('SayingForm', () => {
       meaning: 'Acting promptly avoids much more work later.',
       relatedSayingId: 3,
     });
+    component.captchaSolution.set({ id: 'initial-image', answer: 'ABC234' });
     component.submit();
     component.submit();
     const request = http.expectOne('/api/sayings');
@@ -59,6 +64,7 @@ describe('SayingForm', () => {
       meaning: 'Acting promptly avoids much more work later.',
       email: null,
       relatedSayingId: 3,
+      captcha: { id: 'initial-image', answer: 'ABC234' },
     });
     request.flush(
       { detail: 'This saying already exists.' },
@@ -66,6 +72,10 @@ describe('SayingForm', () => {
     );
     expect(component.error()).toBe('This saying already exists.');
     expect(component.saving()).toBe(false);
+    http
+      .expectOne('/api/captcha')
+      .flush({ id: 'fresh-image', imageBase64: '', expiresAt: '2026-12-27T17:00:00Z' });
+    expect(component.captchaSolution()).toBeNull();
   });
 
   it('rejects whitespace-only original text and fractional relation IDs without sending', () => {
@@ -82,5 +92,18 @@ describe('SayingForm', () => {
     expect(component.error()).toContain('check');
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('[role="alert"]')?.textContent).toContain('check');
+  });
+
+  it('does not submit a valid saying without CAPTCHA verification', () => {
+    const fixture = createForm();
+    const component = fixture.componentInstance;
+    component.form.patchValue({
+      originalText: 'A stitch in time saves nine.',
+      languageId: 1,
+      meaning: 'Acting promptly avoids much more work later.',
+    });
+    component.submit();
+    http.expectNone('/api/sayings');
+    expect(component.error()).toContain('verification image');
   });
 });

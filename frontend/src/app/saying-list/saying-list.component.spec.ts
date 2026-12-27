@@ -26,7 +26,7 @@ describe('SayingList', () => {
     const oldSearch = http.expectOne(
       (req) => req.url === '/api/sayings' && req.params.get('q') === 'oil',
     );
-    await harness.navigateByUrl('/sayings?q=Bäume&languageId=2&page=1', SayingList);
+    await harness.navigateByUrl('/sayings?q=Bäume&languageId=2&page=1&size=20', SayingList);
     expect(oldLanguages.cancelled).toBe(true);
     expect(oldSearch.cancelled).toBe(true);
     http.expectOne('/api/languages').flush([]);
@@ -35,6 +35,7 @@ describe('SayingList', () => {
     );
     expect(search.request.params.get('languageId')).toBe('2');
     expect(search.request.params.get('page')).toBe('1');
+    expect(search.request.params.get('size')).toBe('20');
     search.flush({ items: [], totalElements: 0, page: 1, size: 10, totalPages: 0 });
     harness.detectChanges();
     expect(harness.routeNativeElement?.textContent).toContain('No sayings found');

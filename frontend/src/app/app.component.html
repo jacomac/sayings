@@ -1,10 +1,25 @@
 <a class="skip-link" href="#main">Skip to content</a>
 <header class="site-header">
-  <a routerLink="/" class="brand">European Sayings<span>Many languages. Shared wisdom.</span></a>
-  <nav aria-label="Main navigation">
-    <a routerLink="/sayings" routerLinkActive="active">Explore</a>
-    <a routerLink="/contribute" routerLinkActive="active">Contribute a saying</a>
-  </nav>
+  <mat-toolbar>
+    <a routerLink="/" class="brand" aria-label="European Sayings home">
+      <svg viewBox="0 0 32 32" aria-hidden="true">
+        <path d="M16 8C12 5 7 5 3 6v19c4-1 9-1 13 2 4-3 9-3 13-2V6c-4-1-9-1-13 2Zm0 0v19" />
+      </svg>
+      <span>European Sayings<small>Many languages. Shared wisdom.</small></span>
+    </a>
+    <nav aria-label="Main navigation">
+      <a mat-button routerLink="/sayings" routerLinkActive="active" ariaCurrentWhenActive="page"
+        >Explore</a
+      >
+      <a
+        mat-flat-button
+        routerLink="/contribute"
+        routerLinkActive="active"
+        ariaCurrentWhenActive="page"
+        >Contribute a saying</a
+      >
+    </nav>
+  </mat-toolbar>
 </header>
 <main id="main" tabindex="-1"><router-outlet /></main>
 <footer>A community collection of European proverbs, sayings and idiomatic expressions.</footer>

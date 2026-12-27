@@ -1,10 +1,16 @@
-<article class="panel">
-  <div class="meta">
-    <span>{{ saying().language.name }}</span><span>ID {{ saying().id }}</span>
-  </div>
-  <h3>
-    <a [routerLink]="['/sayings', saying().id]">{{ saying().originalText }}</a>
-  </h3>
-  <p class="muted">{{ saying().translatedText }}</p>
-  <a [routerLink]="['/sayings', saying().id]">Discover meaning &amp; related sayings &rarr;</a>
-</article>
+<mat-card appearance="outlined" role="article">
+  <mat-card-content>
+    <div class="meta">
+      <span class="language">{{ saying().language.name }}</span><span>ID {{ saying().id }}</span>
+    </div>
+    <h3>
+      <a [routerLink]="['/sayings', saying().id]">{{ saying().originalText }}</a>
+    </h3>
+    <p class="muted">{{ saying().translatedText }}</p>
+  </mat-card-content>
+  <mat-card-actions
+    ><a mat-button [routerLink]="['/sayings', saying().id]"
+      >Discover meaning &rarr;</a
+    ></mat-card-actions
+  >
+</mat-card>

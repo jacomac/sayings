@@ -3,6 +3,7 @@ package eu.sayings;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Positive;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.CacheControl;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
@@ -16,9 +17,16 @@ import static eu.sayings.ApiModels.*;
 @Validated
 public class SayingController {
     private final SayingService service;
+    private final CaptchaService captcha;
 
-    public SayingController(SayingService service) {
+    public SayingController(SayingService service, CaptchaService captcha) {
         this.service = service;
+        this.captcha = captcha;
+    }
+
+    @GetMapping("/captcha")
+    public ResponseEntity<CaptchaChallenge> captcha() {
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(captcha.issue());
     }
 
     @GetMapping("/languages")
@@ -47,8 +55,9 @@ public class SayingController {
     }
 
     @PutMapping("/sayings/{id}/relations/{relatedId}")
-    public ResponseEntity<Void> connect(@PathVariable @Positive long id, @PathVariable @Positive long relatedId) {
-        service.connect(id, relatedId);
+    public ResponseEntity<Void> connect(@PathVariable @Positive long id, @PathVariable @Positive long relatedId,
+                                       @Valid @RequestBody CaptchaSolution solution) {
+        service.connect(id, relatedId, solution);
         return ResponseEntity.noContent().build();
     }
 }

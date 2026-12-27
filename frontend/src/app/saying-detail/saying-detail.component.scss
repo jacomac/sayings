@@ -1,8 +1,12 @@
 article {
   margin: 2rem 0;
+  max-width: 950px;
+}
+.explanation mat-card-content {
+  padding: 1.5rem 2rem;
 }
 .explanation h2 {
-  font-size: 1.2rem;
+  font-size: 1.25rem;
 }
 .explanation p {
   margin-bottom: 1.5rem;
@@ -12,19 +16,36 @@ article {
 }
 .related {
   display: grid;
-  gap: 1rem;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.25rem;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 .connect {
   margin-top: 2rem;
-  max-width: 650px;
+  max-width: 760px;
 }
-.connect label {
-  max-width: 240px;
-  margin-bottom: 1rem;
+.connect mat-card-content {
+  padding: 2rem;
 }
-@media (max-width: 650px) {
+.connect h3 {
+  margin-top: 0;
+  font-size: 1.5rem;
+}
+.connect mat-form-field {
+  width: 100%;
+  max-width: 360px;
+  margin: 0.75rem 0;
+}
+@media (max-width: 959px) {
+  .related {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 599px) {
   .related {
     grid-template-columns: 1fr;
+  }
+  .connect mat-card-content,
+  .explanation mat-card-content {
+    padding: 1.25rem;
   }
 }

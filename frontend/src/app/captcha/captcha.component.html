@@ -1,0 +1,40 @@
+<section class="captcha" aria-label="Spam protection">
+  <h3>One small check</h3>
+  <p class="muted">
+    Enter the six characters in the image. This verification runs on our own server.
+  </p>
+  @if (loading()) {
+    <mat-progress-bar mode="indeterminate" aria-label="Loading verification image" />
+  }
+  <div class="image-row">
+    @if (challenge(); as image) {
+      <img
+        [src]="'data:image/png;base64,' + image.imageBase64"
+        width="260"
+        height="90"
+        alt="Six-character verification challenge"
+      />
+    }
+    <button mat-stroked-button type="button" (click)="refresh()" [disabled]="loading()">
+      New image
+    </button>
+  </div>
+  <mat-form-field appearance="outline">
+    <mat-label>Characters in image</mat-label>
+    <input
+      matInput
+      [formControl]="answer"
+      [readonly]="loading() || !challenge()"
+      maxlength="6"
+      autocomplete="off"
+      autocapitalize="characters"
+      spellcheck="false"
+      required
+    />
+    <mat-hint>Not case sensitive. The image expires after five minutes.</mat-hint>
+    <mat-error>Enter all six letters and numbers.</mat-error>
+  </mat-form-field>
+  @if (error()) {
+    <p class="error" role="alert">{{ error() }}</p>
+  }
+</section>

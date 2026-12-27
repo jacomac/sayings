@@ -24,9 +24,11 @@ public class SayingService {
             rs.getString("comment"));
 
     private final JdbcClient jdbc;
+    private final CaptchaService captcha;
 
-    public SayingService(JdbcClient jdbc) {
+    public SayingService(JdbcClient jdbc, CaptchaService captcha) {
         this.jdbc = jdbc;
+        this.captcha = captcha;
     }
 
     public List<Language> languages() {
@@ -90,6 +92,7 @@ public class SayingService {
 
     @Transactional
     public SayingDetails create(CreateSaying request) {
+        captcha.verify(request.captcha());
         Language language = requireLanguage(request.languageId());
         String translation = request.translatedText();
         if (language.name().equals("English")) {
@@ -110,13 +113,18 @@ public class SayingService {
                 .param("language", language.id()).param("meaning", request.meaning())
                 .param("email", request.email()).query(Long.class).single();
         if (request.relatedSayingId() != null) {
-            connect(id, request.relatedSayingId());
+            connectPair(id, request.relatedSayingId());
         }
         return details(id);
     }
 
     @Transactional
-    public void connect(long id, long relatedId) {
+    public void connect(long id, long relatedId, CaptchaSolution solution) {
+        captcha.verify(solution);
+        connectPair(id, relatedId);
+    }
+
+    private void connectPair(long id, long relatedId) {
         if (id == relatedId) {
             throw badRequest("A saying cannot be related to itself.");
         }

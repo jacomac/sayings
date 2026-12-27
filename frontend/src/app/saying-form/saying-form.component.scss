@@ -1,21 +1,33 @@
-.contribution {
+.intro {
   max-width: 760px;
+}
+.contribution {
+  max-width: 850px;
   margin-top: 2rem;
 }
-label {
-  margin-top: 1.3rem;
+mat-card-content {
+  padding: 2rem;
 }
-label:first-child {
-  margin-top: 0;
+.fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.5rem 1rem;
 }
-.help {
-  margin-top: 0.4rem;
+.full {
+  grid-column: 1 / -1;
 }
-.field-error {
-  color: #861c1c;
-  font-size: 0.9rem;
-  margin-top: 0.3rem;
+.actions {
+  margin-top: 2rem;
 }
-[aria-invalid='true'] {
-  border-color: #b12a2a;
+@media (max-width: 599px) {
+  mat-card-content {
+    padding: 1.25rem;
+  }
+  .fields {
+    grid-template-columns: 1fr;
+    gap: 1.75rem;
+  }
+  .actions > button {
+    width: 100%;
+  }
 }
