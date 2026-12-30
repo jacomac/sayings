@@ -160,11 +160,18 @@ rewrite its spelling, translation, or meaning.
 `V6__additional_multilingual_sayings.sql` adds twenty further entries for each
 of the **26 named languages**: the 24 official EU languages plus Norwegian
 (Bokmål wording) and Catalan. `Other` is excluded. This adds 520 entries and brings
-a fresh database to **769 sayings**. Each EU language has thirty curated additions;
-Norwegian has twenty, and Catalan has twenty plus the two corrected legacy entries.
+a fresh database to 769 sayings at V6.
 These include traditional proverbs and idiomatic sayings, with English glosses,
 editorial explanations, and cross-language meaning links. Selected counterparts
 from V4 connect the two expansions as well.
+
+`V7__multilingual_idioms.sql` adds **50 more sayings and idioms per named
+language** (1,300 in total). A fresh database now has **2,069 sayings**:
+80 curated entries per official EU language, 70 each for Norwegian (Bokmål)
+and Catalan, and the nine original entries. For example, the English expression
+“Make a mountain out of a molehill” is linked to the German “Aus einer Mücke
+einen Elefanten machen” (make an elephant out of a mosquito). Both describe
+exaggeration.
 
 For example, the English apple falling near its tree, the Portuguese fish's child
 knowing how to swim, and the Catalan swarm resembling its hive express family
@@ -199,7 +206,7 @@ them manually in DBeaver outside Flyway. Existing matching contributions are
 reused without changing their translation, meaning, email, or ID; unrelated
 sayings and existing connections are retained. New IDs come from the database
 identity sequence, and connections are stored once in ascending ID order.
-The additional migration validates exactly twenty mapped entries per named
+V6 and V7 validate exactly 20 and 50 mapped entries respectively per named
 language. An existing matching contribution counts as that entry rather than
 being duplicated, so an upgraded database's total also depends on existing
 contributions.

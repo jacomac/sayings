@@ -35,7 +35,7 @@ import static org.mockito.ArgumentMatchers.anyInt;
 @Transactional
 @Import(SayingApiTest.CaptchaConfiguration.class)
 class SayingApiTest {
-    private static final int SEEDED_SAYINGS = 769;
+    private static final int SEEDED_SAYINGS = 2069;
     @TestConfiguration
     static class CaptchaConfiguration {
         @Bean
@@ -83,10 +83,10 @@ class SayingApiTest {
                 .andExpect(jsonPath("$.items.length()").value(5))
                 .andExpect(jsonPath("$.items[0].id").value(
                         jdbc.sql("SELECT max(id) FROM sayings").query(Long.class).single()))
-                .andExpect(jsonPath("$.totalPages").value(154));
+                .andExpect(jsonPath("$.totalPages").value(414));
         mvc.perform(get("/api/languages"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[?(@.id == 2)].numberOfEntries").value(org.hamcrest.Matchers.contains(35)));
+                .andExpect(jsonPath("$[?(@.id == 2)].numberOfEntries").value(org.hamcrest.Matchers.contains(85)));
         assertThat(jdbc.sql("SELECT mail_editor FROM sayings WHERE id = 10").query(String.class).single())
                 .isEqualTo("d.f.mac.randal@rl.ac.uk");
     }
@@ -243,7 +243,7 @@ class SayingApiTest {
     }
 
     @Test
-    void seedsThirtyProverbsForEveryOfficialEuLanguageAndTwentyForNorwegianAndCatalan() {
+    void seedsEightySayingsPerOfficialEuLanguageAndSeventyForNorwegianAndCatalan() {
         var officialLanguages = java.util.Set.of(
                 "Bulgarian", "Croatian", "Czech", "Danish", "Dutch", "English",
                 "Estonian", "Finnish", "French", "German", "Greek", "Hungarian",
@@ -258,10 +258,10 @@ class SayingApiTest {
         assertThat(counts).hasSize(26);
         assertThat(counts).allSatisfy(entry -> {
             if (officialLanguages.contains(entry.getKey())) {
-                assertThat(entry.getValue()).isEqualTo(30);
+                assertThat(entry.getValue()).isEqualTo(80);
             } else {
                 assertThat(entry.getKey()).isIn("Norwegian", "Catalan");
-                assertThat(entry.getValue()).isEqualTo(20);
+                assertThat(entry.getValue()).isEqualTo(70);
             }
         });
         assertThat(counts).extracting(java.util.Map.Entry::getKey).containsAll(officialLanguages);
@@ -278,6 +278,14 @@ class SayingApiTest {
     }
 
     @Test
+    void seededSayingsAreDistinctEvenIgnoringPunctuationSpacingAndCase() {
+        assertThat(jdbc.sql("""
+                SELECT count(DISTINCT regexp_replace(lower(original_text), '[^[:alnum:]]', '', 'g'))
+                FROM sayings
+                """).query(Long.class).single()).isEqualTo(SEEDED_SAYINGS);
+    }
+
+    @Test
     void correctsOnlyTheTwoMisclassifiedLegacyCatalanSayings() throws Exception {
         for (long id : new long[] {7, 8}) {
             mvc.perform(get("/api/sayings/{id}", id))
@@ -288,7 +296,7 @@ class SayingApiTest {
         mvc.perform(get("/api/sayings/9"))
                 .andExpect(jsonPath("$.saying.language.id").value(6));
         mvc.perform(get("/api/languages"))
-                .andExpect(jsonPath("$[?(@.id == 26)].numberOfEntries").value(org.hamcrest.Matchers.contains(22)));
+                .andExpect(jsonPath("$[?(@.id == 26)].numberOfEntries").value(org.hamcrest.Matchers.contains(72)));
     }
 
     @Test
