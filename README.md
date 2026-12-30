@@ -229,7 +229,12 @@ already-applied Flyway migration. Keep a backup of that export.
 
 - Latest five contributions on the home page.
 - Case-insensitive keyword search in original text and English translations,
-  language filtering (including Other), alphabetical browsing, and pagination.
+  multi-language filtering (including Other), alphabetical browsing, and pagination.
+- Select one or more languages and press Search. Clear the selection to include
+  all languages. On detail pages, the language filter narrows related cards
+  immediately. A card's language label opens a search for that language.
+  Simplified flags are local visual cues, not restrictions on where a language
+  is spoken. Other uses a globe.
 - Detail pages showing the original language, translation, explanation, and
   related sayings.
 - Contributions with a private optional email and an optional existing saying ID.
@@ -300,7 +305,9 @@ escaped interpolation, not HTML.
 
 Search returns `{ items, totalElements, page, size, totalPages }`, with zero-based
 pages, page sizes 1–100, and `alphabetical` or `latest` sorting. Search wildcard
-characters are treated literally. Details return `{ saying, relatedSayings }`.
+characters are treated literally. Repeat `languageId` to match any selected
+language, e.g. `/api/sayings?languageId=2&languageId=26` for German or Catalan.
+Omit it to include all languages. Details return `{ saying, relatedSayings }`.
 Each saying includes `id`, `originalText`, `translatedText`, `language`, and
 `meaning`; no contributor email field is exposed.
 

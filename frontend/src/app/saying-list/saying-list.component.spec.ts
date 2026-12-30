@@ -26,14 +26,18 @@ describe('SayingList', () => {
     const oldSearch = http.expectOne(
       (req) => req.url === '/api/sayings' && req.params.get('q') === 'oil',
     );
-    await harness.navigateByUrl('/sayings?q=Bäume&languageId=2&page=1&size=20', SayingList);
+    const list = await harness.navigateByUrl(
+      '/sayings?q=Bäume&languageId=2&languageId=0&page=1&size=20',
+      SayingList,
+    );
     expect(oldLanguages.cancelled).toBe(true);
     expect(oldSearch.cancelled).toBe(true);
     http.expectOne('/api/languages').flush([]);
     const search = http.expectOne(
       (req) => req.url === '/api/sayings' && req.params.get('q') === 'Bäume',
     );
-    expect(search.request.params.get('languageId')).toBe('2');
+    expect(search.request.params.getAll('languageId')).toEqual(['2', '0']);
+    expect(list.languageIds()).toEqual([2, 0]);
     expect(search.request.params.get('page')).toBe('1');
     expect(search.request.params.get('size')).toBe('20');
     search.flush({ items: [], totalElements: 0, page: 1, size: 10, totalPages: 0 });
@@ -42,7 +46,7 @@ describe('SayingList', () => {
   });
 
   it('shows an error instead of sending invalid URL IDs', async () => {
-    const harness = await RouterTestingHarness.create('/sayings?languageId=abc');
+    const harness = await RouterTestingHarness.create('/sayings?languageId=2&languageId=abc');
     expect(harness.routeNativeElement?.textContent).toContain('Invalid search parameters');
     http.expectNone((req) => req.url.startsWith('/api/'));
   });

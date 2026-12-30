@@ -7,7 +7,12 @@
 }
 @if (details(); as data) {
   <article>
-    <p class="eyebrow">{{ data.saying.language.name }} &middot; Saying ID {{ data.saying.id }}</p>
+    <p class="eyebrow">
+      <sayings-language-flag [id]="data.saying.language.id" />{{
+        data.saying.language.name
+      }}
+      &middot; Saying ID {{ data.saying.id }}
+    </p>
     <h1>{{ data.saying.originalText }}</h1>
     <mat-card appearance="outlined" class="explanation">
       <mat-card-content>
@@ -23,8 +28,14 @@
   <section>
     <h2>Related in meaning</h2>
     <p class="muted">Connections are about shared meaning, not just matching words.</p>
+    @if (relatedLanguages().length > 1) {
+      <sayings-language-filter [languages]="relatedLanguages()" [(selected)]="languageIds" />
+      <p class="muted" role="status">
+        Showing {{ related().length }} of {{ data.relatedSayings.length }} related sayings
+      </p>
+    }
     <div class="related">
-      @for (saying of data.relatedSayings; track saying.id) {
+      @for (saying of related(); track saying.id) {
         <sayings-card [saying]="saying" />
       }
     </div>

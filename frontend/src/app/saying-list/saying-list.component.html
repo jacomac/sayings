@@ -8,28 +8,18 @@
 </section>
 <mat-card appearance="outlined" class="search-panel">
   <mat-card-content>
-    <form class="search" [formGroup]="searchForm" (ngSubmit)="search()">
+    <form class="search" (submit)="$event.preventDefault(); search()">
       <mat-form-field appearance="outline" subscriptSizing="dynamic">
         <mat-label>Keyword</mat-label>
         <input
           matInput
-          formControlName="query"
+          [formControl]="query"
           type="search"
           maxlength="499"
           placeholder="Original words or English translation"
         />
       </mat-form-field>
-      <mat-form-field appearance="outline" subscriptSizing="dynamic">
-        <mat-label>Language</mat-label>
-        <mat-select formControlName="languageId">
-          <mat-option [value]="null">Any language</mat-option>
-          @for (language of languages(); track language.id) {
-            <mat-option [value]="language.id"
-              >{{ language.name }} ({{ language.numberOfEntries }})</mat-option
-            >
-          }
-        </mat-select>
-      </mat-form-field>
+      <sayings-language-filter [languages]="languages()" [(selected)]="languageIds" />
       <button mat-flat-button type="submit" class="search-button">Search</button>
     </form>
   </mat-card-content>

@@ -1,7 +1,17 @@
 <mat-card appearance="outlined" role="article">
   <mat-card-content>
     <div class="meta">
-      <span class="language">{{ saying().language.name }}</span><span>ID {{ saying().id }}</span>
+      <a
+        class="language"
+        routerLink="/sayings"
+        [queryParams]="{ languageId: saying().language.id }"
+        [attr.aria-label]="'Browse sayings in ' + saying().language.name"
+      >
+        <span
+          ><sayings-language-flag [id]="saying().language.id" />{{ saying().language.name }}</span
+        >
+      </a>
+      <span>ID {{ saying().id }}</span>
     </div>
     <h3>
       <a [routerLink]="['/sayings', saying().id]">{{ saying().originalText }}</a>

@@ -120,6 +120,24 @@ class SayingApiTest {
     }
 
     @Test
+    void filtersByAnySelectedLanguageBeforeCountingAndPaging() throws Exception {
+        mvc.perform(get("/api/sayings").param("languageId", "11", "26", "11", "0")
+                        .param("page", "1").param("size", "100"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(142))
+                .andExpect(jsonPath("$.items.length()").value(42))
+                .andExpect(jsonPath("$.items[*].language.id",
+                        org.hamcrest.Matchers.everyItem(org.hamcrest.Matchers.isOneOf(11, 26))));
+        mvc.perform(get("/api/sayings").param("languageId", "2", "26").param("q", "drunken oil"))
+                .andExpect(jsonPath("$.totalElements").value(1))
+                .andExpect(jsonPath("$.items[0].id").value(7));
+        mvc.perform(get("/api/sayings").param("languageId", "1", "999"))
+                .andExpect(status().isBadRequest());
+        mvc.perform(get("/api/sayings").param("languageId", "1", "abc"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
     void createsEnglishSayingAndBidirectionalRelationWithSequenceAboveSeed() throws Exception {
         long previousMax = jdbc.sql("SELECT max(id) FROM sayings").query(Long.class).single();
         long existingConnections = jdbc.sql("SELECT count(*) FROM cross_connections").query(Long.class).single();

@@ -17,14 +17,14 @@ export class SayingsApi {
     return this.http.get<Language[]>('/api/languages');
   }
 
-  search(query = '', languageId: number | null = null, page = 0, size = 10, sort = 'alphabetical') {
+  search(query = '', languageIds: number[] = [], page = 0, size = 10, sort = 'alphabetical') {
     let params = new HttpParams()
       .set('q', query)
       .set('page', page)
       .set('size', size)
       .set('sort', sort);
-    if (languageId !== null) {
-      params = params.set('languageId', languageId);
+    for (const id of languageIds) {
+      params = params.append('languageId', id);
     }
     return this.http.get<SayingPage>('/api/sayings', { params });
   }

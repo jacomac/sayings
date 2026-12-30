@@ -1,9 +1,11 @@
-import { Component, DestroyRef, inject, signal, viewChild } from '@angular/core';
+import { Component, computed, DestroyRef, inject, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { catchError, of, skip, startWith, Subject, switchMap, takeUntil, tap } from 'rxjs';
-import { CaptchaSolution, SayingDetails } from '../models';
+import { CaptchaSolution, Language, SayingDetails } from '../models';
+import { LanguageFilter } from '../language-filter/language-filter.component';
+import { LanguageFlag } from '../language-flag/language-flag.component';
 import { SayingsCaptcha } from '../captcha/captcha.component';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
@@ -19,6 +21,8 @@ import { SayingCard } from '../saying-card/saying-card.component';
     RouterLink,
     ReactiveFormsModule,
     SayingCard,
+    LanguageFilter,
+    LanguageFlag,
     SayingsCaptcha,
     MatButtonModule,
     MatCardModule,
@@ -35,6 +39,20 @@ export class SayingDetail {
   private readonly destroyRef = inject(DestroyRef);
   private readonly reload = new Subject<void>();
   readonly details = signal<SayingDetails | null>(null);
+  readonly languageIds = signal<number[]>([]);
+  readonly relatedLanguages = computed(() => {
+    const languages = new Map<number, Language>();
+    for (const { language } of this.details()?.relatedSayings ?? []) {
+      const count = languages.get(language.id)?.numberOfEntries ?? 0;
+      languages.set(language.id, { ...language, numberOfEntries: count + 1 });
+    }
+    return [...languages.values()].sort((a, b) => a.name.localeCompare(b.name));
+  });
+  readonly related = computed(() => {
+    const ids = this.languageIds();
+    const sayings = this.details()?.relatedSayings ?? [];
+    return ids.length ? sayings.filter((s) => ids.includes(s.language.id)) : sayings;
+  });
   readonly loading = signal(true);
   readonly saving = signal(false);
   readonly error = signal('');
@@ -53,6 +71,7 @@ export class SayingDetail {
       .pipe(
         switchMap((params) => {
           this.details.set(null);
+          this.languageIds.set([]);
           this.relationError.set('');
           this.success.set('');
           this.captchaSolution.set(null);

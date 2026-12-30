@@ -19,9 +19,21 @@ mat-card-content {
   font-size: 0.75rem;
 }
 .language {
+  display: inline-flex;
+  align-items: center;
+  min-height: 48px;
+  margin-block: -0.5rem;
+  text-decoration: none;
+}
+.language:hover span,
+.language:focus-visible span {
+  background: #d5e6da;
+  text-decoration: underline;
+}
+.language span {
   background: #eaf0e9;
   border-radius: 2rem;
-  padding: 0.2rem 0.65rem;
+  padding: 0.35rem 0.7rem;
   color: var(--ink);
   font-weight: 600;
 }

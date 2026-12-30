@@ -4,6 +4,7 @@ import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angula
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { CaptchaSolution, Language } from '../models';
 import { SayingsCaptcha } from '../captcha/captcha.component';
+import { LanguageFlag } from '../language-flag/language-flag.component';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -18,6 +19,7 @@ import { errorMessage, SayingsApi } from '../sayings-api.service';
     ReactiveFormsModule,
     RouterLink,
     SayingsCaptcha,
+    LanguageFlag,
     MatButtonModule,
     MatCardModule,
     MatFormFieldModule,

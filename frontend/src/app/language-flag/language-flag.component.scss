@@ -1,0 +1,13 @@
+:host {
+  display: inline-block;
+  width: 1.5rem;
+  height: 1rem;
+  margin-inline-end: 0.45rem;
+  vertical-align: middle;
+}
+svg {
+  display: block;
+  border-radius: 3px;
+  outline: 1px solid #233c3626;
+  outline-offset: -1px;
+}

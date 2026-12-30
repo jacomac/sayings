@@ -15,10 +15,19 @@
       <div class="fields">
         <mat-form-field appearance="outline" class="full">
           <mat-label>Language</mat-label>
-          <mat-select formControlName="languageId" required>
+          <mat-select #languageSelect formControlName="languageId" required>
+            <mat-select-trigger>
+              @if (form.controls.languageId.value !== null) {
+                <sayings-language-flag [id]="form.controls.languageId.value" />{{
+                  languageSelect.triggerValue
+                }}
+              }
+            </mat-select-trigger>
             <mat-option [value]="null">Choose a language</mat-option>
             @for (language of languages(); track language.id) {
-              <mat-option [value]="language.id">{{ language.name }}</mat-option>
+              <mat-option [value]="language.id">
+                <sayings-language-flag [id]="language.id" />{{ language.name }}
+              </mat-option>
             }
           </mat-select>
           <mat-error>Choose a language.</mat-error>

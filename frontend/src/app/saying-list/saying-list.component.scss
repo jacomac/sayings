@@ -15,7 +15,7 @@
 }
 .search {
   display: grid;
-  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 2fr) minmax(16rem, 1.3fr) auto;
   gap: 1rem;
   align-items: start;
 }

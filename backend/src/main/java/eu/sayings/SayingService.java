@@ -8,6 +8,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
+import java.util.Set;
 
 import static eu.sayings.ApiModels.*;
 
@@ -41,7 +42,7 @@ public class SayingService {
     }
 
     @Transactional(readOnly = true, isolation = org.springframework.transaction.annotation.Isolation.REPEATABLE_READ)
-    public SayingPage search(String query, Integer languageId, int page, int size, String sort) {
+    public SayingPage search(String query, Set<Integer> languageIds, int page, int size, String sort) {
         if (page < 0 || page > 1_000_000 || size < 1 || size > 100) {
             throw badRequest("Page must be 0-1000000 and size must be 1-100.");
         }
@@ -51,22 +52,23 @@ public class SayingService {
         if (!sort.equals("alphabetical") && !sort.equals("latest")) {
             throw badRequest("Sort must be alphabetical or latest.");
         }
-        if (languageId != null) {
-            requireLanguage(languageId);
+        if (!languageIds.isEmpty() && jdbc.sql("SELECT count(*) FROM language_types WHERE id IN (:ids)")
+                .param("ids", languageIds).query(Integer.class).single() != languageIds.size()) {
+            throw badRequest("Select available languages.");
         }
         String pattern = "%" + query.strip().replace("\\", "\\\\")
                 .replace("%", "\\%").replace("_", "\\_") + "%";
         String where = """
                 WHERE (s.original_text ILIKE :query OR s.translated_text ILIKE :query)
-                """ + (languageId == null ? "" : " AND s.language_type = :languageId");
+                """ + (languageIds.isEmpty() ? "" : " AND s.language_type IN (:languageIds)");
         var countQuery = jdbc.sql("SELECT count(*) FROM sayings s " + where).param("query", pattern);
         var itemsQuery = jdbc.sql(SELECT_SAYING + where
                 + (sort.equals("latest") ? " ORDER BY s.id DESC" : " ORDER BY lower(s.original_text), s.id")
                 + " LIMIT :size OFFSET :offset")
                 .param("query", pattern).param("size", size).param("offset", (long) page * size);
-        if (languageId != null) {
-            countQuery.param("languageId", languageId);
-            itemsQuery.param("languageId", languageId);
+        if (!languageIds.isEmpty()) {
+            countQuery.param("languageIds", languageIds);
+            itemsQuery.param("languageIds", languageIds);
         }
         long total = countQuery.query(Long.class).single();
         return new SayingPage(itemsQuery.query(SAYING_MAPPER).list(), total, page, size,

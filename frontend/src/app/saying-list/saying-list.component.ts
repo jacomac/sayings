@@ -1,6 +1,6 @@
 import { Component, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
+import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { catchError, forkJoin, of, switchMap } from 'rxjs';
 import { Language, SayingPage } from '../models';
@@ -10,7 +10,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
-import { MatSelectModule } from '@angular/material/select';
+import { LanguageFilter } from '../language-filter/language-filter.component';
 import { MatPaginatorModule, PageEvent } from '@angular/material/paginator';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 
@@ -24,7 +24,7 @@ import { MatProgressBarModule } from '@angular/material/progress-bar';
     MatCardModule,
     MatFormFieldModule,
     MatInputModule,
-    MatSelectModule,
+    LanguageFilter,
     MatPaginatorModule,
     MatProgressBarModule,
   ],
@@ -41,10 +41,8 @@ export class SayingList {
   readonly result = signal<SayingPage | null>(null);
   readonly loading = signal(true);
   readonly error = signal('');
-  readonly searchForm = new FormGroup({
-    query: new FormControl('', { nonNullable: true }),
-    languageId: new FormControl<number | null>(null),
-  });
+  readonly query = new FormControl('', { nonNullable: true });
+  readonly languageIds = signal<number[]>([]);
 
   constructor() {
     this.route.queryParamMap
@@ -53,14 +51,14 @@ export class SayingList {
           this.loading.set(true);
           this.error.set('');
           this.result.set(null);
-          const rawLanguage = params.get('languageId');
+          const rawLanguages = params.getAll('languageId');
           const rawPage = params.get('page');
-          const languageId = rawLanguage === null ? null : Number(rawLanguage);
+          const languageIds = [...new Set(rawLanguages.map(Number))];
           const page = rawPage === null ? 0 : Number(rawPage);
           const size = Number(params.get('size') ?? 10);
           const query = params.get('q') ?? '';
           if (
-            (languageId !== null && (!Number.isInteger(languageId) || languageId < 0)) ||
+            rawLanguages.some((id) => !/^\d+$/.test(id) || !Number.isSafeInteger(Number(id))) ||
             !Number.isInteger(page) ||
             page < 0 ||
             page > 1000000 ||
@@ -71,12 +69,13 @@ export class SayingList {
             this.error.set('Invalid search parameters. Please start a new search.');
             return of(null);
           }
-          this.searchForm.setValue({ query, languageId });
+          this.query.setValue(query);
+          this.languageIds.set(languageIds);
           return forkJoin({
             languages: this.api.languages(),
             result: this.api.search(
               query,
-              languageId,
+              languageIds,
               this.isHome ? 0 : page,
               this.isHome ? 5 : size,
               this.isHome ? 'latest' : 'alphabetical',
@@ -100,9 +99,8 @@ export class SayingList {
   }
 
   search() {
-    const { query, languageId } = this.searchForm.getRawValue();
     void this.router.navigate(['/sayings'], {
-      queryParams: { q: query.trim() || null, languageId },
+      queryParams: { q: this.query.value.trim() || null, languageId: this.languageIds() },
     });
   }
 

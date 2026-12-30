@@ -9,6 +9,7 @@ import org.springframework.web.bind.annotation.*;
 
 import java.net.URI;
 import java.util.List;
+import java.util.Set;
 
 import static eu.sayings.ApiModels.*;
 
@@ -36,11 +37,11 @@ public class SayingController {
 
     @GetMapping("/sayings")
     public SayingPage search(@RequestParam(defaultValue = "") String q,
-                             @RequestParam(required = false) Integer languageId,
+                             @RequestParam(name = "languageId", defaultValue = "") Set<Integer> languageIds,
                              @RequestParam(defaultValue = "0") int page,
                              @RequestParam(defaultValue = "10") int size,
                              @RequestParam(defaultValue = "alphabetical") String sort) {
-        return service.search(q, languageId, page, size, sort);
+        return service.search(q, languageIds, page, size, sort);
     }
 
     @GetMapping("/sayings/{id}")

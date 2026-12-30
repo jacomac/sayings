@@ -33,6 +33,30 @@ describe('SayingDetail', () => {
       .flush({ id: 'initial-image', imageBase64: '', expiresAt: '2026-12-27T17:00:00Z' });
   }
 
+  it('filters related cards by language and links each label to a collection search', async () => {
+    const harness = await RouterTestingHarness.create();
+    const component = await harness.navigateByUrl('/sayings/1', SayingDetail);
+    http.expectOne('/api/sayings/1').flush({
+      saying,
+      relatedSayings: [
+        { ...saying, id: 2, language: { id: 2, name: 'German' } },
+        { ...saying, id: 3, language: { id: 26, name: 'Catalan' } },
+        { ...saying, id: 4, language: { id: 0, name: 'Other' } },
+      ],
+    });
+    flushCaptcha(harness);
+    component.languageIds.set([26, 0]);
+    harness.detectChanges();
+    const links = harness.routeNativeElement!.querySelectorAll('.related a.language');
+    expect(Array.from(links, (link) => link.getAttribute('href'))).toEqual([
+      '/sayings?languageId=26',
+      '/sayings?languageId=0',
+    ]);
+    component.languageIds.set([]);
+    harness.detectChanges();
+    expect(harness.routeNativeElement?.querySelectorAll('.related sayings-card')).toHaveLength(3);
+  });
+
   it('fetches the new saying when navigating between details', async () => {
     const harness = await RouterTestingHarness.create('/sayings/1');
     http.expectOne('/api/sayings/1').flush({ saying, relatedSayings: [] });

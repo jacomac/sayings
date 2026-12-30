@@ -1,0 +1,35 @@
+<mat-form-field appearance="outline" subscriptSizing="dynamic">
+  <mat-label>Languages</mat-label>
+  <mat-select
+    multiple
+    placeholder="All languages"
+    [value]="selected()"
+    (selectionChange)="selected.set($event.value)"
+  >
+    <mat-select-trigger>
+      @if (chosen().length === 1) {
+        <sayings-language-flag [id]="chosen()[0].id" />{{ chosen()[0].name }}
+      } @else {
+        {{ chosen().length }} selected
+      }
+    </mat-select-trigger>
+    @for (language of languages(); track language.id) {
+      <mat-option [value]="language.id">
+        <sayings-language-flag [id]="language.id" />{{ language.name }} ({{
+          language.numberOfEntries
+        }})
+      </mat-option>
+    }
+  </mat-select>
+  @if (selected().length) {
+    <button
+      mat-icon-button
+      matSuffix
+      type="button"
+      aria-label="Clear language filter"
+      (click)="$event.stopPropagation(); selected.set([])"
+    >
+      &times;
+    </button>
+  }
+</mat-form-field>

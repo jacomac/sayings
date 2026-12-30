@@ -17,9 +17,9 @@ describe('SayingsApi', () => {
   afterEach(() => http.verify());
 
   it('keeps Other (ID zero) in search filters and encodes Unicode keywords', () => {
-    api.search('Bäume & trees', 0, 2).subscribe();
+    api.search('Bäume & trees', [0, 2], 2).subscribe();
     const request = http.expectOne((req) => req.url === '/api/sayings');
-    expect(request.request.params.get('languageId')).toBe('0');
+    expect(request.request.params.getAll('languageId')).toEqual(['0', '2']);
     expect(request.request.params.get('q')).toBe('Bäume & trees');
     expect(request.request.params.get('page')).toBe('2');
     request.flush({ items: [], totalElements: 0, page: 2, size: 10, totalPages: 0 });
