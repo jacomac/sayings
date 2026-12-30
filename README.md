@@ -69,6 +69,30 @@ Open http://localhost:4200. The Angular development proxy sends `/api` requests
 to the Java service on port 8080. `.env` is consumed by Docker Compose, not
 automatically by Maven; the API also accepts `DB_URL` and `DB_USERNAME`.
 
+### If Docker Hub times out
+
+If Compose reports `context deadline exceeded` fetching image metadata, the
+build stopped before Spring Boot started. Check Docker Desktop's proxy settings
+and VPN/network access. Retry `docker pull eclipse-temurin:21-jre-alpine` to
+test Docker Engine connectivity independently of the application.
+
+With PostgreSQL's image and Maven dependencies already cached, run just
+PostgreSQL in Docker and the API locally. From the repository root, with
+`JAVA_HOME` pointing to JDK 21:
+
+```bash
+docker compose up -d --no-build --pull never --wait postgres
+cd backend
+read -rsp 'POSTGRES_PASSWORD from .env: ' DB_PASSWORD
+echo
+export DB_PASSWORD
+mvn -o -DskipTests package && "$JAVA_HOME/bin/java" -Djava.awt.headless=true \
+  -jar target/sayings-api-1.0.0.jar --server.address=127.0.0.1
+```
+
+Check http://127.0.0.1:8080/api/languages. Stop the local API with Ctrl+C
+before starting the full Compose stack, since Nginx also uses port 8080.
+
 If a corporate network requires a Maven proxy, configure Maven's user settings.
 The backend Dockerfile also accepts an optional BuildKit secret named
 `maven_settings`, mounted only during dependency resolution and compilation:
@@ -103,14 +127,94 @@ Neither the legacy folder, a MySQL server, nor a runtime import is needed.
 - The PHP code uses `cross_connections`, but the supplied dump has no such table
   or seed rows. The new table stores undirected pairs once in ascending ID order,
   with foreign keys to both sayings and a constraint preventing self-links.
-  No relationship data is invented.
+  V2 does not invent legacy relationship data.
 - Contributor email addresses are preserved in PostgreSQL, but never returned in
   public API responses. Meaning remains optional for imported entries that lack it;
   new contributions must supply an explanation.
 - Original text is unique case-insensitively. Contributions and their optional
   relation are saved in one transaction.
 
-Migrations are versioned and intended for a fresh PostgreSQL database. If a newer
+### EU language and proverb expansion
+
+`V3__eu_official_languages.sql` adds the twelve missing languages from the
+[EU's 24 official languages](https://european-union.europa.eu/principles-countries-history/languages_en).
+Existing language IDs, Norwegian, and Other are retained.
+
+`V4__eu_proverbs_and_connections.sql` selects ten traditional proverbs or sayings
+for each official language: 240 entries, with literal English glosses and
+explanations. V4 brings the collection to 249 sayings including the nine original
+entries. Regional wording can vary; the glosses and meaning groupings are
+editorial, not claims of shared historical origins or word-for-word equivalence.
+
+`V5__correct_legacy_catalan.sql` adds Catalan (ID 26) and corrects the language
+of legacy sayings 7, `Ja has begut oli`, and 8, `N'hi ha per llogar cadires`.
+The Catalan dictionary attests these expressions under
+[oli](https://www.diccionari.cat/GDLC/oli) and
+[cadira](https://www.diccionari.cat/GDLC/cadira).
+Their text, IDs, contributor metadata, and connections are unchanged. Corrections
+are guarded by the original ID, text, and Spanish assignment, so edited legacy
+rows are not overwritten. The other original language assignments are retained;
+`Cantamanyanas` remains Spanish, not Catalan. This migration does not silently
+rewrite its spelling, translation, or meaning.
+
+`V6__additional_multilingual_sayings.sql` adds twenty further entries for each
+of the **26 named languages**: the 24 official EU languages plus Norwegian
+(Bokmål wording) and Catalan. `Other` is excluded. This adds 520 entries and brings
+a fresh database to **769 sayings**. Each EU language has thirty curated additions;
+Norwegian has twenty, and Catalan has twenty plus the two corrected legacy entries.
+These include traditional proverbs and idiomatic sayings, with English glosses,
+editorial explanations, and cross-language meaning links. Selected counterparts
+from V4 connect the two expansions as well.
+
+For example, the English apple falling near its tree, the Portuguese fish's child
+knowing how to swim, and the Catalan swarm resembling its hive express family
+resemblance through different metaphors. Maltese oil rising to the surface and
+Spanish lies having short legs express the eventual discovery of the truth.
+
+Reference checks for wording and meaning include
+[Irish proverbs](https://en.wiktionary.org/wiki/Category:Irish_proverbs),
+[Daltaí's Irish proverb collection](https://daltai.com/proverbs/),
+[Maltese proverbs](https://en.wikiquote.org/wiki/Maltese_proverbs), and
+[Maltese dictionary entries](https://en.wiktionary.org/wiki/Category:Maltese_proverbs).
+These are reference aids, not independent historical verification of every
+entry. Native-speaker review is advisable before treating the multilingual
+collection as an authoritative linguistic resource.
+
+Counterparts are linked by meaning across languages, including different metaphors:
+
+- Making hay while the sun shines (English) and forging hot iron (German):
+  take advantage of an opportunity.
+- A bird building its nest little by little (French), drops hollowing a stone
+  (German), and a hen filling its crop grain by grain (Portuguese):
+  repeated small efforts accumulate.
+- Many hands making light work (English), a united group lifting a mountain
+  (Bulgarian), and many geese defeating a pig (Hungarian):
+  strength through cooperation.
+- Judging a book by its cover (English), a habit not making a monk (French),
+  and not everything shining being gold (German): appearances can mislead.
+
+Flyway applies the new migrations automatically on the next backend startup.
+Rebuild/restart the backend to include the new migration files; do not execute
+them manually in DBeaver outside Flyway. Existing matching contributions are
+reused without changing their translation, meaning, email, or ID; unrelated
+sayings and existing connections are retained. New IDs come from the database
+identity sequence, and connections are stored once in ascending ID order.
+The additional migration validates exactly twenty mapped entries per named
+language. An existing matching contribution counts as that entry rather than
+being duplicated, so an upgraded database's total also depends on existing
+contributions.
+The scripts deliberately fail on a same-text/different-language conflict with
+the existing global original-text uniqueness rule instead of silently losing data.
+
+For the Docker deployment, from the repository root:
+
+```bash
+docker compose up -d --build backend
+docker compose logs backend
+```
+
+Migrations are versioned and support fresh databases and upgrades of the existing
+Flyway-managed PostgreSQL database. If a newer
 MySQL export exists, convert it in a new migration rather than replacing an
 already-applied Flyway migration. Keep a backup of that export.
 
